@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Вход | SOTKA{% endblock %}
+
+{% block content %}
+<div style="max-width: 440px; margin: 60px auto;">
+    <div class="card">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="font-size: 48px; margin-bottom: 8px;">🔑</div>
+            <h2 style="border: none; margin: 8px 0 !important; padding: 0 !important; color: white; font-size: 22px; text-align: center !important; display: block !important; width: 100% !important;">
+                Вход в SOTKA
+            </h2>
+            <p style="color: var(--text2); font-size: 13px;">Войдите по логину или номеру телефона</p>
+        </div>
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label>👤 Логин или номер телефона</label>
+                <input type="text" name="username" required 
+                       placeholder="Введите логин или +79991234567"
+                       style="font-size: 15px; padding: 12px;">
+            </div>
+            
+            <div class="form-group">
+                <label>🔒 Пароль</label>
+                <input type="password" name="password" required 
+                       placeholder="Введите пароль"
+                       style="font-size: 15px; padding: 12px;">
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block" 
+                    style="font-size: 16px; padding: 14px; margin-top: 8px;
+                           background: linear-gradient(135deg, #ff6b00, #ff8533);
+                           color: white; font-weight: 700; border: none;
+                           box-shadow: 0 4px 15px rgba(255,107,0,0.4);">
+                🔑 Войти в систему
+            </button>
+        </form>
+        
+        <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+            <p style="color: var(--text2); margin-bottom: 12px; font-size: 13px;">Ещё нет аккаунта?</p>
+            <a href="/register/" class="btn btn-info btn-block" 
+               style="font-size: 15px; padding: 14px;
+                      background: linear-gradient(135deg, #17a2b8, #20c9e0);
+                      color: white; font-weight: 700;
+                      box-shadow: 0 4px 15px rgba(23,162,184,0.4);">
+                ✨ Создать аккаунт
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

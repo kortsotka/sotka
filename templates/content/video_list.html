@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Видеоуроки | SOTKA{% endblock %}
+
+{% block content %}
+<style>
+    .video-page h1 { font-size: 24px; font-weight: 900; color: var(--orange); margin-bottom: 5px; }
+    .video-page .subtitle { color: var(--text2); font-size: 13px; margin-bottom: 16px; }
+    
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    .filter-bar .filter-label { font-size: 11px; color: var(--text2); text-transform: uppercase; font-weight: 600; margin-right: 4px; }
+    .filter-bar a { padding: 7px 14px; border-radius: 20px; font-size: 11px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--text2); background: var(--card); transition: .2s; white-space: nowrap; }
+    .filter-bar a.active, .filter-bar a:hover { background: var(--orange); color: white; border-color: var(--orange); }
+    
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+    
+    .video-card { background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); transition: all .3s; cursor: pointer; }
+    .video-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(255,107,0,0.2); border-color: var(--orange); }
+    
+    .video-thumb { position: relative; width: 100%; aspect-ratio: 16/9; overflow: hidden; background: #1a1a2e; }
+    .video-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+    .video-card:hover .video-thumb img { transform: scale(1.05); }
+    .video-thumb-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 56px; background: linear-gradient(135deg, #ff6b00, #e55d00); }
+    
+    .play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; background: rgba(255,107,0,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; transition: all .3s; box-shadow: 0 4px 15px rgba(255,107,0,0.5); }
+    .video-card:hover .play-btn { transform: translate(-50%, -50%) scale(1.1); background: var(--orange); }
+    
+    .video-body { padding: 14px; }
+    .video-body h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .video-body p { font-size: 12px; color: var(--text2); line-height: 1.4; margin-bottom: 8px; }
+    .video-meta { display: flex; gap: 10px; align-items: center; font-size: 10px; color: var(--text2); flex-wrap: wrap; }
+    .muscle-badge { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; background: rgba(255,107,0,0.15); color: var(--orange); }
+    .platform-badge { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+    .platform-badge.rutube { background: rgba(0,0,0,0.3); color: #fff; }
+    .platform-badge.vk { background: rgba(74,118,168,0.3); color: #a8c8e8; }
+    .platform-badge.youtube { background: rgba(255,0,0,0.2); color: #ff4444; }
+    
+    /* Модальное окно */
+    .video-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 300; align-items: center; justify-content: center; }
+    .video-modal.open { display: flex; }
+    
+    .video-modal-content { width: 90vw; max-width: 900px; background: var(--card); border-radius: var(--radius); overflow: hidden; position: relative; }
+    
+    .video-modal-close { position: absolute; top: 10px; right: 15px; font-size: 28px; color: white; cursor: pointer; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); border-radius: 50%; z-index: 10; transition: .2s; }
+    .video-modal-close:hover { background: var(--red); }
+    
+    .video-iframe-container { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; }
+    .video-iframe-container iframe { width: 100%; height: 100%; border: none; }
+    
+    .video-error { display: flex; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 40px; color: var(--text2); }
+    .video-error .error-icon { font-size: 48px; margin-bottom: 12px; }
+    .video-error a { color: var(--orange); font-weight: 700; text-decoration: underline; }
+    
+    .video-modal-info { padding: 16px 20px; }
+    .video-modal-info h2 { font-size: 18px; color: var(--orange); margin-bottom: 6px; }
+    .video-modal-info p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+    @media(max-width:768px){ .video-grid { grid-template-columns: 1fr; } .video-modal-content { width: 95vw; } }
+</style>
+
+<div class="video-page">
+    <h1>🎥 Видеоуроки и тренировки</h1>
+    <p class="subtitle">Смотрите обучающие видео по пауэрлифтингу, бодибилдингу и правильной технике упражнений</p>
+    
+    <div class="filter-bar">
+        <span class="filter-label">Группа мышц:</span>
+        <a href="?muscle=" class="{% if not current_group %}active{% endif %}">Все</a>
+        <a href="?muscle=chest" class="{% if current_group == 'chest' %}active{% endif %}">Грудь</a>
+        <a href="?muscle=back" class="{% if current_group == 'back' %}active{% endif %}">Спина</a>
+        <a href="?muscle=legs" class="{% if current_group == 'legs' %}active{% endif %}">Ноги</a>
+        <a href="?muscle=arms" class="{% if current_group == 'arms' %}active{% endif %}">Руки</a>
+        <a href="?muscle=shoulders" class="{% if current_group == 'shoulders' %}active{% endif %}">Плечи</a>
+        <a href="?muscle=abs" class="{% if current_group == 'abs' %}active{% endif %}">Пресс</a>
+        <a href="?muscle=full_body" class="{% if current_group == 'full_body' %}active{% endif %}">Все тело</a>
+    </div>
+    
+    <div class="video-grid">
+        {% for video in videos %}
+        <div class="video-card" onclick="openVideo('{{ video.video_url|escapejs }}', '{{ video.title|escapejs }}', '{{ video.description|escapejs }}')">
+            <div class="video-thumb">
+                {% if video.thumbnail %}
+                    <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
+                {% else %}
+                    <div class="video-thumb-placeholder">🎥</div>
+                {% endif %}
+                <div class="play-btn">▶</div>
+            </div>
+            <div class="video-body">
+                <h3>{{ video.title }}</h3>
+                <p>{{ video.description|truncatechars:100 }}</p>
+                <div class="video-meta">
+                    <span class="muscle-badge">{{ video.get_muscle_group_display }}</span>
+                    <span>📅 {{ video.created_at|date:"d.m.Y" }}</span>
+                    {% if 'rutube' in video.video_url %}
+                        <span class="platform-badge rutube">Rutube</span>
+                    {% elif 'vk.com' in video.video_url or 'vkvideo' in video.video_url %}
+                        <span class="platform-badge vk">VK</span>
+                    {% elif 'youtube' in video.video_url or 'youtu.be' in video.video_url %}
+                        <span class="platform-badge youtube">YouTube</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text2);">
+            <div style="font-size:60px;margin-bottom:12px;">🎥</div>
+            <p style="font-size:16px;">Видеоуроки скоро появятся</p>
+            <p style="font-size:13px;">Контент добавляется через админ-панель</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Модальное окно -->
+<div class="video-modal" id="videoModal">
+    <div class="video-modal-content">
+        <span class="video-modal-close" onclick="closeVideo()">✕</span>
+        <div class="video-iframe-container" id="videoFrame">
+            <div class="video-error">
+                <div>
+                    <div class="error-icon">🎥</div>
+                    <p>Загрузка видео...</p>
+                </div>
+            </div>
+        </div>
+        <div class="video-modal-info">
+            <h2 id="videoModalTitle"></h2>
+            <p id="videoModalDesc"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function getVideoEmbed(url) {
+    var result = { html: '' };
+    
+    if (!url) return result;
+    
+    // YouTube
+    if (url.includes('youtube.com') || url.includes('youtu.be')) {
+        var videoId = '';
+        if (url.includes('watch?v=')) {
+            videoId = url.split('watch?v=')[1].split('&')[0].split('#')[0];
+        } else if (url.includes('youtu.be/')) {
+            videoId = url.split('youtu.be/')[1].split('?')[0].split('#')[0];
+        } else if (url.includes('/embed/')) {
+            videoId = url.split('/embed/')[1].split('?')[0];
+        } else if (url.includes('/v/')) {
+            videoId = url.split('/v/')[1].split('?')[0];
+        }
+        if (videoId) {
+            result.html = '<iframe src="https://www.youtube.com/embed/' + videoId + '?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+        }
+    }
+    // Rutube
+    else if (url.includes('rutube.ru')) {
+        var videoId = '';
+        var match = url.match(/rutube\.ru\/video\/([a-f0-9]+)/i);
+        if (match) {
+            videoId = match[1];
+        } else {
+            match = url.match(/rutube\.ru\/play\/embed\/([a-f0-9]+)/i);
+            if (match) videoId = match[1];
+        }
+        if (videoId) {
+            result.html = '<iframe src="https://rutube.ru/play/embed/' + videoId + '?autoPlay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+        }
+    }
+    // VK Video
+    else if (url.includes('vk.com/video') || url.includes('vkvideo.ru')) {
+        var match = url.match(/video(-?\d+_\d+)/);
+        if (match) {
+            var ids = match[1].replace('video', '').split('_');
+            if (ids.length >= 2) {
+                result.html = '<iframe src="https://vk.com/video_ext.php?oid=' + ids[0] + '&id=' + ids[1] + '&autoplay=1&js_api=1" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+            }
+        }
+    }
+    
+    // Если не удалось - показываем ссылку в модалке
+    if (!result.html) {
+        result.html = '<div class="video-error"><div><div class="error-icon">🔗</div><p>Видео доступно по ссылке:</p><a href="' + url + '" target="_blank" rel="noopener">' + url + '</a></div></div>';
+    }
+    
+    return result;
+}
+
+function openVideo(url, title, description) {
+    var embed = getVideoEmbed(url);
+    document.getElementById('videoFrame').innerHTML = embed.html;
+    document.getElementById('videoModalTitle').textContent = title;
+    document.getElementById('videoModalDesc').textContent = description;
+    document.getElementById('videoModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeVideo() {
+    document.getElementById('videoModal').classList.remove('open');
+    document.getElementById('videoFrame').innerHTML = '<div class="video-error"><div><div class="error-icon">🎥</div><p>Загрузка видео...</p></div></div>';
+    document.body.style.overflow = '';
+}
+
+document.getElementById('videoModal').addEventListener('click', function(e) {
+    if (e.target === this) closeVideo();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeVideo();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SOTKA - Тренажерный зал | с. Корткерос{% endblock %}
+
+{% block content %}
+<style>
+    /* ===== HERO ===== */
+    .hero {
+        background: #1a0a00;
+        text-align: center; padding: 50px 20px 35px;
+        border-radius: var(--radius); margin-bottom: 12px;
+        position: relative; overflow: hidden;
+        border: 1px solid rgba(255,107,0,0.15);
+        min-height: 300px;
+        display: flex; align-items: center; justify-content: center;
+    }
+
+    .hero::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 30%; background: linear-gradient(transparent, rgba(255,107,0,0.04)); pointer-events: none; z-index: 0; }
+
+    .sparks { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .spark { position: absolute; width: 2px; height: 2px; background: #ff6b00; border-radius: 50%; box-shadow: 0 0 6px #ff6b00; animation: sparkUp 3s linear infinite; opacity: 0; }
+    .spark:nth-child(1){left:8%;animation-delay:0s}.spark:nth-child(2){left:18%;animation-delay:.4s}.spark:nth-child(3){left:28%;animation-delay:.8s}.spark:nth-child(4){left:38%;animation-delay:1.2s}.spark:nth-child(5){left:48%;animation-delay:1.6s}.spark:nth-child(6){left:58%;animation-delay:2s}.spark:nth-child(7){left:68%;animation-delay:2.4s}.spark:nth-child(8){left:78%;animation-delay:2.8s}.spark:nth-child(9){left:12%;animation-delay:.2s}.spark:nth-child(10){left:32%;animation-delay:.6s}.spark:nth-child(11){left:52%;animation-delay:1s}.spark:nth-child(12){left:72%;animation-delay:1.4s}.spark:nth-child(13){left:22%;animation-delay:1.8s}.spark:nth-child(14){left:42%;animation-delay:2.2s}.spark:nth-child(15){left:62%;animation-delay:2.6s}.spark:nth-child(16){left:82%;animation-delay:.3s}.spark:nth-child(17){left:5%;animation-delay:1.1s}.spark:nth-child(18){left:88%;animation-delay:1.9s}.spark:nth-child(19){left:35%;animation-delay:2.3s}.spark:nth-child(20){left:65%;animation-delay:.7s}
+    @keyframes sparkUp { 0%{transform:translateY(100vh) scale(0);opacity:0} 15%{opacity:1} 60%{opacity:.7} 100%{transform:translateY(-10vh) scale(1.5);opacity:0} }
+
+    .bg-phrases { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: 0; pointer-events: none; }
+    .bg-phrase { position: absolute; color: rgba(255,107,0,0.1); font-size: 20px; font-weight: 900; white-space: nowrap; text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 0 20px rgba(255,107,0,0.5); animation: slidePhrase 20s linear infinite; }
+    .bg-phrase:nth-child(1){top:8%;left:-300px}.bg-phrase:nth-child(2){top:24%;left:-450px;animation-delay:-6s}.bg-phrase:nth-child(3){top:42%;left:-350px;animation-delay:-12s}.bg-phrase:nth-child(4){top:58%;left:-500px;animation-delay:-3s}.bg-phrase:nth-child(5){top:75%;left:-380px;animation-delay:-9s}
+    @keyframes slidePhrase { 0%{transform:translateX(0);opacity:0} 8%{opacity:1} 85%{opacity:1} 95%{opacity:0} 100%{transform:translateX(calc(100vw + 600px));opacity:0} }
+
+    .hero-content { position: relative; z-index: 2; }
+    .hero-logo { font-size: 60px; font-weight: 900; color: var(--orange); text-transform: uppercase; letter-spacing: 10px; margin-bottom: 2px; text-shadow: 0 0 40px rgba(255,107,0,0.6); }
+    .hero .subtitle { font-size: 13px; color: rgba(255,255,255,.4); letter-spacing: 5px; text-transform: uppercase; margin-bottom: 6px; }
+    .hero .slogan-main { font-size: 16px; color: white; font-weight: 700; margin: 6px 0; }
+    .hero-buttons { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    .btn-hero { padding: 10px 22px; font-size: 12px; font-weight: 700; border-radius: 5px; text-decoration: none; color: white; transition: all .3s; }
+    .btn-hero:hover { transform: translateY(-2px); }
+    .btn-hero-primary { background: linear-gradient(135deg, #ff6b00, #e55d00); box-shadow: 0 4px 12px rgba(255,107,0,.4); }
+    .btn-hero-info { background: linear-gradient(135deg, #ff7b10, #e55d00); box-shadow: 0 4px 12px rgba(255,107,0,.3); }
+
+    .vk-hero-link { margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; background: rgba(74,118,168,.2); padding: 5px 12px; border-radius: 10px; text-decoration: none; font-size: 9px; color: #b8d4f0; font-weight: 500; border: 1px solid rgba(74,118,168,.2); }
+    .vk-hero-link:hover { background: rgba(74,118,168,.4); color: white; }
+
+    /* ===== СЛОГАНЫ С ФОТО ===== */
+    .slogans { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .slogan-card { padding: 14px 10px; border-radius: var(--radius); text-align: center; border: 1px solid rgba(255,107,0,.12); background: var(--card); transition: all .3s; }
+    .slogan-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(255,107,0,.15); }
+    .slogan-img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; margin-bottom: 6px; border: 2px solid var(--orange); display: inline-block; }
+    .slogan-img-placeholder { width: 56px; height: 56px; border-radius: 50%; margin-bottom: 6px; border: 2px solid var(--orange); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; background: rgba(255,107,0,.1); }
+    .slogan-card h4 { font-size: 12px; font-weight: 700; color: #ff9a3c; margin: 4px 0; text-transform: uppercase; }
+    .slogan-card p { font-size: 10px; color: var(--text2); font-style: italic; }
+
+    /* ===== ГАЛЕРЕЯ: БОЛЬШОЕ ФОТО СЛЕВА + 4 МАЛЕНЬКИХ СПРАВА ===== */
+    .gallery-section { margin-bottom: 14px; }
+    .gallery-section h3 { color: var(--orange); font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+
+    .gallery-layout {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .gallery-item {
+        position: relative;
+        border-radius: var(--radius);
+        overflow: hidden;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: all .3s;
+    }
+
+    .gallery-item:hover { transform: scale(1.02); z-index: 2; box-shadow: 0 8px 25px rgba(255,107,0,.3); }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+    .gallery-item:hover img { transform: scale(1.05); }
+
+    /* Большое фото Тренажерный зал */
+    .gallery-item.big-photo {
+        grid-column: 1;
+        grid-row: 1 / 3;
+    }
+
+    /* Маленькие фото справа */
+    .gallery-item.small-photo {
+        /* автоматически распределяются */
+    }
+
+    .gallery-label {
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        background: linear-gradient(transparent, rgba(0,0,0,0.85));
+        padding: 16px 10px 10px;
+        color: white;
+        font-weight: 700;
+        font-size: 14px;
+        text-align: center;
+        letter-spacing: 0.5px;
+    }
+
+    .gallery-item.small-photo .gallery-label {
+        font-size: 12px;
+        padding: 12px 8px 8px;
+    }
+
+    /* ===== КАРТА + ИНФО ===== */
+    .info-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-bottom: 14px; }
+
+    .map-block h3 { color: var(--orange); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .map-square {
+        width: 100%; aspect-ratio: 1/1; max-height: 320px;
+        border-radius: var(--radius); overflow: hidden;
+        border: 2px solid rgba(255,107,0,.2); box-shadow: var(--shadow);
+    }
+    .map-square iframe { width: 100%; height: 100%; border: none; }
+
+    .about-right { display: flex; flex-direction: column; gap: 8px; }
+    .info-row-small { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .info-block { background: var(--card); padding: 14px; border-radius: var(--radius); }
+    .info-block h3 { color: var(--orange); font-size: 15px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .info-block p { color: var(--text2); font-size: 13px; line-height: 1.6; white-space: pre-line; }
+    .info-block.highlight { background: linear-gradient(135deg, rgba(255,107,0,.1), rgba(255,107,0,.02)); border: 1px solid rgba(255,107,0,.12); }
+
+    .cta-section { text-align: center; padding: 14px; background: linear-gradient(135deg, rgba(255,107,0,.08), rgba(255,107,0,.01)); border-radius: var(--radius); border: 1px solid rgba(255,107,0,.08); }
+    .cta-section h2 { font-size: 16px; font-weight: 900; color: white; margin-bottom: 3px; }
+    .cta-section p { color: var(--text2); font-size: 11px; margin-bottom: 8px; }
+
+    /* Модалка */
+    .photo-modal { display: none; position: fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.96);z-index:300;align-items:center;justify-content:center;flex-direction:column; }
+    .photo-modal.open { display: flex; }
+    .photo-modal img { max-width:90vw;max-height:75vh;border-radius:8px;object-fit:contain; }
+    .photo-modal-close { position:absolute;top:14px;right:20px;font-size:28px;color:white;cursor:pointer;width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);border-radius:50%;z-index:10; }
+    .photo-modal-close:hover { background:var(--red); }
+    .photo-modal-title { color:white;font-size:14px;margin-top:8px; }
+    .photo-nav { display:flex;gap:6px;margin-top:8px; }
+    .photo-nav-btn { width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);color:white;border:none;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center; }
+    .photo-nav-btn:hover { background:var(--orange); }
+    .photo-thumbnails { display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;justify-content:center; }
+    .photo-thumb { width:40px;height:28px;object-fit:cover;border-radius:3px;cursor:pointer;border:2px solid transparent;opacity:.5; }
+    .photo-thumb.active { border-color:var(--orange);opacity:1; }
+
+    @media(max-width:768px){ .gallery-layout{grid-template-columns:1fr 1fr;grid-template-rows:auto} .gallery-item.big-photo{grid-column:1/3;grid-row:auto;aspect-ratio:16/9} .info-row{grid-template-columns:1fr} .info-row-small{grid-template-columns:1fr} .hero{padding:30px 12px;min-height:240px} .hero-logo{font-size:40px} }
+    @media(max-width:480px){ .hero-logo{font-size:30px} .slogans{grid-template-columns:1fr 1fr} .gallery-layout{grid-template-columns:1fr} .gallery-item.big-photo{grid-column:auto} }
+</style>
+
+<!-- Hero -->
+<div class="hero">
+    <div class="sparks">{% for i in "12345678901234567890" %}<div class="spark"></div>{% endfor %}</div>
+    <div class="bg-phrases">
+        <div class="bg-phrase">ДОЙДИ ДО ПРЕДЕЛА</div>
+        <div class="bg-phrase">ЖМИ СОТКУ</div>
+        <div class="bg-phrase">БУДЬ СИЛЬНЕЕ</div>
+        <div class="bg-phrase">НЕ СДАВАЙСЯ</div>
+        <div class="bg-phrase">SOTKA</div>
+    </div>
+    <div class="hero-content">
+        <div class="hero-logo">SOTKA</div>
+        <p class="subtitle">Тренажерный зал</p>
+        <p class="slogan-main">{{ gym_info.slogan|default:"Дойди до предела своих возможностей" }}</p>
+        <div class="hero-buttons">
+            {% if not user.is_authenticated %}
+                <a href="/register/" class="btn-hero btn-hero-primary">✨ Начать тренировки</a>
+                <a href="/login/" class="btn-hero btn-hero-info">🔑 Войти</a>
+            {% else %}
+                <a href="/profile/" class="btn-hero btn-hero-primary">👤 Личный кабинет</a>
+                <a href="/content/videos/" class="btn-hero btn-hero-info">🎥 Видеоуроки</a>
+            {% endif %}
+        </div>
+        <a href="https://vk.com/sotkakort" target="_blank" class="vk-hero-link">VK Мы ВКонтакте →</a>
+    </div>
+</div>
+
+<!-- Слоганы -->
+<div class="slogans">
+    <div class="slogan-card">
+        {% if gym_info.slogan_image_1 %}<img src="{{ gym_info.slogan_image_1.url }}" alt="Предел" class="slogan-img">{% else %}<div class="slogan-img-placeholder">💪</div>{% endif %}
+        <h4>Предел возможностей</h4><p>{{ gym_info.slogan_1|default:"Дойди до предела"|truncatechars:40 }}</p>
+    </div>
+    <div class="slogan-card">
+        {% if gym_info.slogan_image_2 %}<img src="{{ gym_info.slogan_image_2.url }}" alt="Шаг" class="slogan-img">{% else %}<div class="slogan-img-placeholder">🎯</div>{% endif %}
+        <h4>Первый шаг</h4><p>{{ gym_info.slogan_2|default:"К заветной сотне"|truncatechars:40 }}</p>
+    </div>
+    <div class="slogan-card">
+        {% if gym_info.slogan_image_3 %}<img src="{{ gym_info.slogan_image_3.url }}" alt="Сотка" class="slogan-img">{% else %}<div class="slogan-img-placeholder">🔥</div>{% endif %}
+        <h4>Жми сотку</h4><p>{{ gym_info.slogan_3|default:"Не будь тряпкой"|truncatechars:40 }}</p>
+    </div>
+    <div class="slogan-card">
+        {% if gym_info.slogan_image_4 %}<img src="{{ gym_info.slogan_image_4.url }}" alt="Результат" class="slogan-img">{% else %}<div class="slogan-img-placeholder">🏆</div>{% endif %}
+        <h4>Твой результат</h4><p>{{ gym_info.slogan_4|default:"На сто процентов"|truncatechars:40 }}</p>
+    </div>
+    <div class="slogan-card">
+        {% if gym_info.slogan_image_5 %}<img src="{{ gym_info.slogan_image_5.url }}" alt="Сила" class="slogan-img">{% else %}<div class="slogan-img-placeholder">⚡</div>{% endif %}
+        <h4>Сила из слабости</h4><p>{{ gym_info.slogan_5|default:"Слабость в силу"|truncatechars:40 }}</p>
+    </div>
+</div>
+
+<!-- Галерея: Большое фото ТЗ слева + 4 маленьких справа -->
+{% if gym_info.image_1 or gym_info.image_2 or gym_info.image_3 or gym_info.image_4 or gym_info.reception_photo_1 %}
+<div class="gallery-section">
+    <h3>📸 Наш зал в фотографиях</h3>
+    <div class="gallery-layout">
+        {% if gym_info.image_1 %}
+        <div class="gallery-item big-photo" onclick="openZoneGallery('zone1',0)">
+            <img src="{{ gym_info.image_1.url }}" alt="Тренажерный зал">
+            <div class="gallery-label">🏋️ Тренажерный зал</div>
+        </div>
+        {% endif %}
+        {% if gym_info.image_2 %}
+        <div class="gallery-item small-photo" onclick="openZoneGallery('zone2',0)">
+            <img src="{{ gym_info.image_2.url }}" alt="Свободные веса">
+            <div class="gallery-label">💪 Свободные веса</div>
+        </div>
+        {% endif %}
+        {% if gym_info.image_3 %}
+        <div class="gallery-item small-photo" onclick="openZoneGallery('zone3',0)">
+            <img src="{{ gym_info.image_3.url }}" alt="Кардио зона">
+            <div class="gallery-label">🏃 Кардио зона</div>
+        </div>
+        {% endif %}
+        {% if gym_info.image_4 %}
+        <div class="gallery-item small-photo" onclick="openZoneGallery('zone4',0)">
+            <img src="{{ gym_info.image_4.url }}" alt="Фитнес зал">
+            <div class="gallery-label">🧘 Фитнес зал</div>
+        </div>
+        {% endif %}
+        {% if gym_info.reception_photo_1 %}
+        <div class="gallery-item small-photo" onclick="openZoneGallery('zone5',0)">
+            <img src="{{ gym_info.reception_photo_1.url }}" alt="Ресепшен">
+            <div class="gallery-label">🛎️ Ресепшен</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Карта + Информация -->
+<div class="info-row">
+    <div class="map-block">
+        <h3>📍 Как нас найти</h3>
+        <div class="map-square">
+            <iframe src="https://yandex.ru/map-widget/v1/?ll=51.583484%2C61.811521&z=16&pt=51.583484,61.811521,pm2rdl&l=map"></iframe>
+        </div>
+    </div>
+    <div class="about-right">
+        <div class="info-row-small">
+            <div class="info-block"><h3>📍 Адрес</h3><p>{{ gym_info.address|default:"с. Корткерос, ул. Набережная, 8" }}</p></div>
+            <div class="info-block"><h3>📞 Контакты</h3><p>📱 {{ gym_info.phone|default:"8(82136)9-96-12" }}<br>📧 {{ gym_info.email|default:"info@sotka.ru" }}</p></div>
+        </div>
+        <div class="info-row-small">
+            <div class="info-block"><h3>🕐 Режим работы</h3><p>{{ gym_info.working_hours|default:"Пн-Пт: 7:00-23:00\nСб-Вс: 8:00-22:00"|linebreaks }}</p></div>
+            <div class="info-block highlight"><h3>🔥 Преимущества</h3><p>✓ Профессиональное оборудование<br>✓ Опытные тренеры<br>✓ Доступные цены<br>✓ Удобное расположение<br>✓ Бесплатные пробные занятия</p></div>
+        </div>
+        <div class="info-block"><h3>🏋️ О зале SOTKA</h3><p>{{ gym_info.description|default:"Современный тренажерный зал для достижения ваших целей." }}</p></div>
+    </div>
+</div>
+
+{% if not user.is_authenticated %}
+<div class="cta-section"><h2>Готовы начать?</h2><p>Присоединяйтесь к SOTKA и дойдите до предела своих возможностей!</p><div style="display:flex;gap:6px;justify-content:center"><a href="/register/" class="btn-hero btn-hero-primary">✨ Зарегистрироваться</a><a href="/login/" class="btn-hero btn-hero-info">🔑 Войти</a></div></div>
+{% endif %}
+
+<!-- Модалка -->
+<div class="photo-modal" id="photoModal">
+    <span class="photo-modal-close" onclick="closePhoto()">✕</span>
+    <img id="photoMain" src="" alt=""><div class="photo-modal-title" id="photoTitle"></div>
+    <div class="photo-nav"><button class="photo-nav-btn" onclick="prevPhoto()" id="prevBtn">◀</button><button class="photo-nav-btn" onclick="nextPhoto()" id="nextBtn">▶</button></div>
+    <div class="photo-thumbnails" id="photoThumbnails"></div>
+</div>
+
+<script>
+var zoneGalleries={zone1:{title:'🏋️ Тренажерный зал',photos:[]},zone2:{title:'💪 Свободные веса',photos:[]},zone3:{title:'🏃 Кардио зона',photos:[]},zone4:{title:'🧘 Фитнес зал',photos:[]},zone5:{title:'🛎️ Ресепшен',photos:[]}};
+{% if gym_info.image_1 %}zoneGalleries.zone1.photos.push({url:"{{ gym_info.image_1.url }}",title:"Вид 1"});{% endif %}
+{% if gym_info.gym_photo_2 %}zoneGalleries.zone1.photos.push({url:"{{ gym_info.gym_photo_2.url }}",title:"Вид 2"});{% endif %}
+{% if gym_info.gym_photo_3 %}zoneGalleries.zone1.photos.push({url:"{{ gym_info.gym_photo_3.url }}",title:"Вид 3"});{% endif %}
+{% if gym_info.gym_photo_4 %}zoneGalleries.zone1.photos.push({url:"{{ gym_info.gym_photo_4.url }}",title:"Вид 4"});{% endif %}
+{% if gym_info.image_2 %}zoneGalleries.zone2.photos.push({url:"{{ gym_info.image_2.url }}",title:"Вид 1"});{% endif %}
+{% if gym_info.weights_photo_2 %}zoneGalleries.zone2.photos.push({url:"{{ gym_info.weights_photo_2.url }}",title:"Вид 2"});{% endif %}
+{% if gym_info.image_3 %}zoneGalleries.zone3.photos.push({url:"{{ gym_info.image_3.url }}",title:"Вид 1"});{% endif %}
+{% if gym_info.cardio_photo_2 %}zoneGalleries.zone3.photos.push({url:"{{ gym_info.cardio_photo_2.url }}",title:"Вид 2"});{% endif %}
+{% if gym_info.image_4 %}zoneGalleries.zone4.photos.push({url:"{{ gym_info.image_4.url }}",title:"Вид 1"});{% endif %}
+{% if gym_info.fitness_photo_2 %}zoneGalleries.zone4.photos.push({url:"{{ gym_info.fitness_photo_2.url }}",title:"Вид 2"});{% endif %}
+{% if gym_info.reception_photo_1 %}zoneGalleries.zone5.photos.push({url:"{{ gym_info.reception_photo_1.url }}",title:"Вид 1"});{% endif %}
+{% if gym_info.reception_photo_2 %}zoneGalleries.zone5.photos.push({url:"{{ gym_info.reception_photo_2.url }}",title:"Вид 2"});{% endif %}
+var currentZone='zone1',cp=0;
+function openZoneGallery(z,i){currentZone=z;cp=i;updateModal();document.getElementById('photoModal').classList.add('open');document.body.style.overflow='hidden'}
+function closePhoto(){document.getElementById('photoModal').classList.remove('open');document.body.style.overflow=''}
+function prevPhoto(){if(cp>0){cp--;updateModal()}}
+function nextPhoto(){if(cp<zoneGalleries[currentZone].photos.length-1){cp++;updateModal()}}
+function updateModal(){var z=zoneGalleries[currentZone];var p=z.photos[cp];document.getElementById('photoMain').src=p.url;document.getElementById('photoTitle').textContent=z.title;document.getElementById('prevBtn').disabled=cp===0;document.getElementById('nextBtn').disabled=cp===z.photos.length-1;var t='';z.photos.forEach(function(ph,i){t+='<img src="'+ph.url+'" class="photo-thumb'+(i===cp?' active':'')+'" onclick="cp='+i+';updateModal()">'});document.getElementById('photoThumbnails').innerHTML=t}
+document.addEventListener('keydown',function(e){if(!document.getElementById('photoModal').classList.contains('open'))return;if(e.key==='Escape')closePhoto();if(e.key==='ArrowLeft')prevPhoto();if(e.key==='ArrowRight')nextPhoto()});
+document.getElementById('photoModal').addEventListener('click',function(e){if(e.target===this)closePhoto()});
+</script>
+{% endblock %}

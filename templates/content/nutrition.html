@@ -1,0 +1,1172 @@
+{% extends 'base.html' %}
+
+{% block title %}Питание | SOTKA{% endblock %}
+
+{% block content %}
+<style>
+    /* Навигация */
+    .nutrition-nav {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+        position: sticky;
+        top: 76px;
+        z-index: 50;
+        background: var(--bg);
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .nutrition-nav a {
+        padding: 10px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 13px;
+        transition: .2s;
+        color: var(--text);
+        background: var(--card);
+        border: 1px solid var(--border);
+        white-space: nowrap;
+    }
+    .nutrition-nav a.active,
+    .nutrition-nav a:hover {
+        background: var(--orange);
+        color: white;
+        border-color: var(--orange);
+    }
+    
+    /* Контейнер прокрутки со стрелками */
+    .scroll-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0;
+    }
+    
+    .scroll-btn {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: 50%;
+        background: rgba(255,107,0,0.3);
+        color: white;
+        border: 1px solid rgba(255,107,0,0.5);
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        z-index: 10;
+        flex-shrink: 0;
+        backdrop-filter: blur(4px);
+    }
+    .scroll-btn:hover {
+        background: rgba(255,107,0,0.7);
+        border-color: var(--orange);
+        transform: scale(1.1);
+    }
+    .scroll-btn:active { transform: scale(0.95); }
+    .scroll-btn.left { margin-right: 8px; }
+    .scroll-btn.right { margin-left: 8px; }
+    
+    /* Горизонтальная прокрутка */
+    .scroll-x {
+        display: flex;
+        gap: 16px;
+        overflow-x: auto;
+        padding: 8px 4px 20px;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: var(--orange) var(--card);
+        flex: 1;
+    }
+    .scroll-x::-webkit-scrollbar { height: 6px; }
+    .scroll-x::-webkit-scrollbar-track { background: var(--card); border-radius: 3px; }
+    .scroll-x::-webkit-scrollbar-thumb { background: var(--orange); border-radius: 3px; }
+    
+    /* Карточки фиксированного размера */
+    .scroll-card {
+        width: 340px;
+        min-width: 340px;
+        max-width: 340px;
+        flex-shrink: 0;
+        background: var(--card);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+        cursor: pointer;
+        overflow: hidden;
+    }
+    .scroll-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+        border-color: var(--orange);
+    }
+    
+    .scroll-card-img {
+        width: 100%;
+        height: 170px;
+        object-fit: cover;
+        background: linear-gradient(135deg, var(--orange), #ff5500);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+    }
+    .scroll-card-body {
+        padding: 14px;
+        height: 140px;
+        display: flex;
+        flex-direction: column;
+    }
+    .scroll-card-body h4 {
+        font-size: 15px;
+        margin-bottom: 6px;
+        color: var(--orange);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .scroll-card-body p {
+        font-size: 12px;
+        color: var(--text2);
+        margin-bottom: 6px;
+        flex: 1;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    
+    /* Макросы */
+    .macros {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    .macros span {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        background: var(--input);
+        font-weight: 600;
+    }
+    .macros .kcal { color: var(--orange); }
+    .macros .prot { color: #e74c3c; }
+    .macros .fat-m { color: #f39c12; }
+    .macros .carbs-m { color: #3498db; }
+    
+    /* Спортпит карточка */
+    .sport-card {
+        width: 340px;
+        min-width: 340px;
+        max-width: 340px;
+        flex-shrink: 0;
+        background: var(--card);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--orange);
+        transition: transform 0.3s, box-shadow 0.3s;
+        cursor: pointer;
+        overflow: hidden;
+    }
+    .sport-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    }
+    .sport-card .sport-img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        background: linear-gradient(135deg, #17a2b8, #20c9e0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 44px;
+    }
+    .sport-card .sport-body {
+        padding: 14px;
+        height: 110px;
+        display: flex;
+        flex-direction: column;
+    }
+    .sport-card h4 {
+        font-size: 15px;
+        margin-bottom: 4px;
+        color: var(--orange);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sport-card .sport-body p {
+        flex: 1;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    .cat-tag {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 10px;
+        font-weight: 700;
+        background: var(--input);
+        color: var(--text2);
+        margin-bottom: 6px;
+        width: fit-content;
+    }
+    
+    /* Статья карточка */
+    .article-card {
+        width: 360px;
+        min-width: 360px;
+        max-width: 360px;
+        flex-shrink: 0;
+        background: var(--card);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        transition: transform 0.3s, box-shadow 0.3s;
+        cursor: pointer;
+        overflow: hidden;
+    }
+    .article-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        border-color: var(--orange);
+    }
+    .article-card .article-img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        background: linear-gradient(135deg, #28a745, #20c997);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 44px;
+    }
+    .article-card .article-body {
+        padding: 14px;
+        height: 110px;
+        display: flex;
+        flex-direction: column;
+    }
+    .article-card h4 {
+        font-size: 15px;
+        margin-bottom: 4px;
+        color: var(--orange);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .article-card .article-body p {
+        flex: 1;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        font-size: 12px;
+        color: var(--text2);
+    }
+    
+    /* Фильтры */
+    .filter-bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        align-items: center;
+    }
+    .filter-label {
+        font-size: 11px;
+        color: var(--text2);
+        text-transform: uppercase;
+        font-weight: 600;
+        padding: 6px 0;
+        margin-right: 4px;
+    }
+    .filter-bar a {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid var(--border);
+        color: var(--text2);
+        background: var(--card);
+        transition: .2s;
+        white-space: nowrap;
+    }
+    .filter-bar a.active,
+    .filter-bar a:hover {
+        background: var(--orange);
+        color: white;
+        border-color: var(--orange);
+    }
+    
+    /* Секции */
+    .section-block {
+        scroll-margin-top: 140px;
+        margin-bottom: 30px;
+    }
+    
+    /* Модальное окно */
+    .detail-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.9);
+        z-index: 200;
+        overflow-y: auto;
+        padding: 20px;
+    }
+    .detail-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+    
+    .detail-content {
+        background: var(--card);
+        border-radius: var(--radius);
+        max-width: 750px;
+        width: 100%;
+        margin: 40px auto;
+        padding: 30px;
+        position: relative;
+        border: 1px solid var(--orange);
+        box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    }
+    .detail-close {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--red);
+        color: white;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: .2s;
+        z-index: 10;
+    }
+    .detail-close:hover { background: #c82333; transform: scale(1.1); }
+    
+    .detail-content h2 { color: var(--orange); font-size: 22px; margin-bottom: 12px; }
+    .detail-content h3 { color: var(--text); font-size: 16px; margin: 16px 0 8px; }
+    .detail-content .detail-img {
+        width: 100%;
+        max-height: 280px;
+        object-fit: cover;
+        border-radius: var(--radius);
+        margin-bottom: 16px;
+    }
+    .detail-macros {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+    }
+    .detail-macros span {
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 14px;
+    }
+    
+    /* AI карточка */
+    .ai-result-card {
+        background: var(--card);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-top: 16px;
+        cursor: pointer;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+    }
+    .ai-result-card:hover {
+        border-color: var(--orange);
+        box-shadow: 0 8px 25px rgba(255,107,0,0.2);
+        transform: translateY(-2px);
+    }
+    
+    .stat-mini {
+        background: var(--input);
+        padding: 16px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .stat-mini .val { font-size: 28px; font-weight: 900; }
+    .stat-mini .lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+    
+    /* Кнопка экспорта */
+    .export-btn {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: .2s;
+        cursor: pointer;
+        border: none;
+    }
+    .export-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(40,167,69,0.4); }
+    
+    @media (max-width: 768px) {
+        .scroll-card { width: 280px; min-width: 280px; max-width: 280px; }
+        .sport-card { width: 280px; min-width: 280px; max-width: 280px; }
+        .article-card { width: 300px; min-width: 300px; max-width: 300px; }
+        .detail-content { padding: 20px; margin: 20px; }
+        .nutrition-nav { top: 50px; gap: 6px; }
+        .nutrition-nav a { padding: 8px 14px; font-size: 11px; }
+        .scroll-btn { width: 34px; height: 34px; min-width: 34px; font-size: 16px; }
+        .scroll-card-img { height: 140px; }
+        .scroll-card-body { height: 120px; }
+        .sport-card .sport-img, .article-card .article-img { height: 130px; }
+        .sport-card .sport-body, .article-card .article-body { height: 100px; }
+    }
+    
+    @media (max-width: 480px) {
+        .scroll-card { width: 250px; min-width: 250px; max-width: 250px; }
+        .sport-card { width: 250px; min-width: 250px; max-width: 250px; }
+        .article-card { width: 270px; min-width: 270px; max-width: 270px; }
+    }
+</style>
+
+<!-- Навигация -->
+<nav class="nutrition-nav">
+    <a href="#ai-section" class="active">🤖 AI Помощник</a>
+    <a href="#recipes-section">🍳 Рецепты</a>
+    <a href="#sports-section">💊 Спортпит</a>
+    <a href="#articles-section">📚 Статьи</a>
+</nav>
+
+<!-- ==================== AI ПОМОЩНИК ==================== -->
+<div id="ai-section" class="section-block">
+    <div class="card">
+        <h2>🤖 AI Помощник питания</h2>
+        <p style="color: var(--text2); margin-bottom: 20px;">
+            Введите ваши параметры и получите персональный план питания с возможностью экспорта в Excel.
+        </p>
+        
+        <form method="POST" action="/content/nutrition/#ai-section" id="aiForm">
+            {% csrf_token %}
+            <input type="hidden" name="calculate" value="1">
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;">
+                <div class="form-group">
+                    <label>Пол</label>
+                    <select name="gender">
+                        <option value="male" {% if user_data and user_data.gender == 'male' %}selected{% endif %}>Мужской</option>
+                        <option value="female" {% if user_data and user_data.gender == 'female' %}selected{% endif %}>Женский</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Возраст</label>
+                    <input type="number" name="age" value="{{ user_data.age|default:'25' }}" min="14" max="100">
+                </div>
+                <div class="form-group">
+                    <label>Вес (кг)</label>
+                    <input type="number" name="weight" value="{{ user_data.weight|default:'70' }}" step="0.1" min="30" max="250">
+                </div>
+                <div class="form-group">
+                    <label>Рост (см)</label>
+                    <input type="number" name="height" value="{{ user_data.height|default:'170' }}" min="130" max="230">
+                </div>
+                <div class="form-group">
+                    <label>Цель</label>
+                    <select name="goal">
+                        <option value="lose" {% if user_data and user_data.goal == 'lose' %}selected{% endif %}>🔥 Похудение</option>
+                        <option value="gain" {% if user_data and user_data.goal == 'gain' %}selected{% endif %}>💪 Набор массы</option>
+                        <option value="maintain" {% if user_data and user_data.goal == 'maintain' %}selected{% endif %}>⚖️ Поддержание</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Активность</label>
+                    <select name="activity">
+                        <option value="sedentary" {% if user_data and user_data.activity == 'sedentary' %}selected{% endif %}>Сидячий</option>
+                        <option value="light" {% if user_data and user_data.activity == 'light' %}selected{% endif %}>Легкая</option>
+                        <option value="moderate" {% if user_data and user_data.activity == 'moderate' %}selected{% endif %}>Умеренная</option>
+                        <option value="active" {% if user_data and user_data.activity == 'active' %}selected{% endif %}>Активная</option>
+                        <option value="very_active" {% if user_data and user_data.activity == 'very_active' %}selected{% endif %}>Очень активная</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Приемов пищи</label>
+                    <select name="meals">
+                        <option value="3" {% if user_data and user_data.meals == 3 %}selected{% endif %}>3 раза</option>
+                        <option value="4" {% if user_data and user_data.meals == 4 %}selected{% endif %}>4 раза</option>
+                        <option value="5" {% if user_data and user_data.meals == 5 %}selected{% endif %}>5 раз</option>
+                        <option value="6" {% if user_data and user_data.meals == 6 %}selected{% endif %}>6 раз</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-lg" style="margin-top: 14px;">🤖 Рассчитать план</button>
+        </form>
+    </div>
+    
+    {% if result and show_modal %}
+    <script>
+        // Автооткрытие модального окна после расчета
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() { openAIDetail(); }, 300);
+        });
+    </script>
+    {% endif %}
+    
+    {% if result %}
+    <div class="ai-result-card" onclick="openAIDetail()" title="Нажмите для подробностей и экспорта в Excel">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h3 style="margin: 0 0 4px 0;">📊 Ваш план: <span style="color: var(--orange);">{{ result.goal_text }}</span></h3>
+                <p style="color: var(--text2); font-size: 12px; margin: 0;">
+                    {{ result.target_calories }} ккал/день | Б: {{ result.protein }}г Ж: {{ result.fat }}г У: {{ result.carbs }}г | Воды: {{ result.water }}л
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="badge badge-g">{{ result.target_calories }} ккал</span>
+                <span style="color: var(--orange); font-size: 14px;">👆 Подробнее</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ==================== РЕЦЕПТЫ ==================== -->
+<div id="recipes-section" class="section-block">
+    <div class="card">
+        <h2>🍳 Рецепты правильного питания</h2>
+        <p style="color: var(--text2); font-size: 13px; margin-bottom: 12px;">Используйте стрелки ◀ ▶ для прокрутки. Нажмите на карточку для подробностей.</p>
+        
+        <div class="filter-bar">
+            <span class="filter-label">Цель:</span>
+            <a href="?recipe_goal=all#recipes-section" class="{% if not recipe_goal or recipe_goal == 'all' %}active{% endif %}">Все</a>
+            {% for val, label in recipe_goals %}
+            <a href="?recipe_goal={{ val }}#recipes-section" class="{% if recipe_goal == val %}active{% endif %}">{{ label }}</a>
+            {% endfor %}
+            <span class="filter-label" style="margin-left: 16px;">Прием:</span>
+            <a href="?recipe_meal=#recipes-section" class="{% if not recipe_meal %}active{% endif %}">Все</a>
+            {% for val, label in recipe_meals %}
+            <a href="?recipe_meal={{ val }}#recipes-section" class="{% if recipe_meal == val %}active{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        
+        <div class="scroll-wrapper">
+            <button class="scroll-btn left" onclick="scrollContainer('recipeScroll', -360)" title="Прокрутить влево">◀</button>
+            <div class="scroll-x" id="recipeScroll">
+                {% for recipe in recipes %}
+                <div class="scroll-card" onclick="openRecipeDetail('{{ recipe.id }}')">
+                    {% if recipe.image %}
+                    <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}" class="scroll-card-img">
+                    {% else %}
+                    <div class="scroll-card-img">🍽️</div>
+                    {% endif %}
+                    <div class="scroll-card-body">
+                        <h4 title="{{ recipe.title }}">{{ recipe.title }}</h4>
+                        <p>{{ recipe.description|truncatechars:70 }}</p>
+                        <div class="macros">
+                            <span class="kcal">🔥 {{ recipe.calories }} ккал</span>
+                            <span class="prot">🍗 {{ recipe.protein }}г</span>
+                            <span class="fat-m">🥑 {{ recipe.fat }}г</span>
+                            <span class="carbs-m">🍚 {{ recipe.carbs }}г</span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="text-align:center;padding:40px;color:var(--text2);width:340px;min-width:340px;">
+                    <div style="font-size:48px;">🍳</div><p>Рецепты пока не добавлены</p>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="scroll-btn right" onclick="scrollContainer('recipeScroll', 360)" title="Прокрутить вправо">▶</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== СПОРТПИТ ==================== -->
+<div id="sports-section" class="section-block">
+    <div class="card">
+        <h2>💊 Спортивное питание и добавки</h2>
+        <p style="color: var(--text2); font-size: 13px; margin-bottom: 12px;">Используйте стрелки ◀ ▶ для прокрутки. Нажмите на карточку для подробностей.</p>
+        
+        <div class="filter-bar">
+            <span class="filter-label">Категория:</span>
+            <a href="?#sports-section" class="{% if not sport_category %}active{% endif %}">Все</a>
+            {% for val, label in sport_categories %}
+            <a href="?sport_category={{ val }}#sports-section" class="{% if sport_category == val %}active{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        
+        <div class="scroll-wrapper">
+            <button class="scroll-btn left" onclick="scrollContainer('sportScroll', -360)" title="Прокрутить влево">◀</button>
+            <div class="scroll-x" id="sportScroll">
+                {% for item in sports_nutrition %}
+                <div class="sport-card" onclick="openSportDetail('{{ item.id }}')">
+                    {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.title }}" class="sport-img">
+                    {% else %}
+                    <div class="sport-img">💊</div>
+                    {% endif %}
+                    <div class="sport-body">
+                        <span class="cat-tag">{{ item.get_category_display }}</span>
+                        <h4 title="{{ item.title }}">{{ item.title }}</h4>
+                        <p>{{ item.description|truncatechars:90 }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="text-align:center;padding:40px;color:var(--text2);width:340px;min-width:340px;">
+                    <div style="font-size:48px;">💊</div><p>Информация пока не добавлена</p>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="scroll-btn right" onclick="scrollContainer('sportScroll', 360)" title="Прокрутить вправо">▶</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== СТАТЬИ ==================== -->
+<div id="articles-section" class="section-block">
+    {% if articles %}
+    <div class="card">
+        <h2>📚 Статьи о питании</h2>
+        <p style="color: var(--text2); font-size: 13px; margin-bottom: 12px;">Используйте стрелки ◀ ▶ для прокрутки. Нажмите на карточку для чтения статьи.</p>
+        
+        <div class="scroll-wrapper">
+            <button class="scroll-btn left" onclick="scrollContainer('articleScroll', -380)" title="Прокрутить влево">◀</button>
+            <div class="scroll-x" id="articleScroll">
+                {% for article in articles %}
+                <div class="article-card" onclick="openArticleDetail('{{ article.id }}')">
+                    {% if article.image %}
+                    <img src="{{ article.image.url }}" alt="{{ article.title }}" class="article-img">
+                    {% else %}
+                    <div class="article-img">📚</div>
+                    {% endif %}
+                    <div class="article-body">
+                        <h4 title="{{ article.title }}">{{ article.title }}</h4>
+                        <p>{{ article.content|truncatechars:100 }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="scroll-btn right" onclick="scrollContainer('articleScroll', 380)" title="Прокрутить вправо">▶</button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ==================== МОДАЛЬНОЕ ОКНО ==================== -->
+<div class="detail-overlay" id="detailOverlay">
+    <div class="detail-content" id="detailContent"></div>
+</div>
+
+<script>
+// ===== ПРОКРУТКА СТРЕЛКАМИ =====
+function scrollContainer(containerId, distance) {
+    var container = document.getElementById(containerId);
+    if (container) {
+        container.scrollBy({ left: distance, behavior: 'smooth' });
+    }
+}
+
+// ===== ДАННЫЕ ИЗ DJANGO =====
+var recipesData = {};
+var sportsData = {};
+var articlesData = {};
+var aiData = null;
+
+{% for recipe in recipes %}
+recipesData['{{ recipe.id }}'] = {
+    title: "{{ recipe.title|escapejs }}",
+    description: "{{ recipe.description|escapejs }}",
+    calories: "{{ recipe.calories }}",
+    protein: "{{ recipe.protein }}",
+    fat: "{{ recipe.fat }}",
+    carbs: "{{ recipe.carbs }}",
+    cooking_time: "{{ recipe.cooking_time }}",
+    servings: "{{ recipe.servings }}",
+    meal_type: "{{ recipe.get_meal_type_display }}",
+    goal: "{{ recipe.get_goal_display }}",
+    ingredients: `{{ recipe.ingredients|escapejs }}`,
+    instructions: `{{ recipe.instructions|escapejs }}`,
+    image: "{% if recipe.image %}{{ recipe.image.url }}{% endif %}",
+};
+{% endfor %}
+
+{% for item in sports_nutrition %}
+sportsData['{{ item.id }}'] = {
+    title: "{{ item.title|escapejs }}",
+    category: "{{ item.get_category_display }}",
+    description: "{{ item.description|escapejs }}",
+    benefits: `{{ item.benefits|escapejs }}`,
+    how_to_use: `{{ item.how_to_use|escapejs }}`,
+    dosage: "{{ item.dosage|escapejs }}",
+    side_effects: `{{ item.side_effects|escapejs }}`,
+    price_range: "{{ item.price_range|escapejs }}",
+    image: "{% if item.image %}{{ item.image.url }}{% endif %}",
+};
+{% endfor %}
+
+{% for article in articles %}
+articlesData['{{ article.id }}'] = {
+    title: "{{ article.title|escapejs }}",
+    content: `{{ article.content|escapejs }}`,
+    date: "{{ article.created_at|date:'d.m.Y' }}",
+    image: "{% if article.image %}{{ article.image.url }}{% endif %}",
+};
+{% endfor %}
+
+{% if result %}
+aiData = {
+    bmr: "{{ result.bmr }}",
+    tdee: "{{ result.tdee }}",
+    target_calories: "{{ result.target_calories }}",
+    goal_text: "{{ result.goal_text }}",
+    protein: "{{ result.protein }}",
+    fat: "{{ result.fat }}",
+    carbs: "{{ result.carbs }}",
+    cal_per_meal: "{{ result.cal_per_meal }}",
+    prot_per_meal: "{{ result.prot_per_meal }}",
+    carbs_per_meal: "{{ result.carbs_per_meal }}",
+    fat_per_meal: "{{ result.fat_per_meal }}",
+    water: "{{ result.water }}",
+    menu: [
+        {% for meal in result.menu %}
+        {name: "{{ meal.name|escapejs }}", protein: "{{ meal.protein|escapejs }}", carbs: "{{ meal.carbs|escapejs }}", fat: "{{ meal.fat|escapejs }}", calories: {{ meal.calories }}},
+        {% endfor %}
+    ],
+    recommendations: [
+        {% for rec in result.recommendations %}
+        "{{ rec|escapejs }}"{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+};
+{% endif %}
+
+// ===== МОДАЛЬНЫЕ ОКНА =====
+function openDetail(html) {
+    document.getElementById('detailContent').innerHTML = html;
+    document.getElementById('detailOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+    document.getElementById('detailOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+document.getElementById('detailOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeDetail();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeDetail();
+});
+
+// ===== РЕЦЕПТ =====
+function openRecipeDetail(id) {
+    var r = recipesData[id];
+    if (!r) return;
+    
+    var html = '<button class="detail-close" onclick="closeDetail()">✕</button>';
+    if (r.image) html += '<img src="' + r.image + '" class="detail-img" alt="' + r.title + '">';
+    html += '<h2>🍳 ' + r.title + '</h2>';
+    html += '<p style="color:var(--text2);margin-bottom:12px;">' + r.description + '</p>';
+    html += '<div class="detail-macros">';
+    html += '<span style="background:#fff3e0;color:#ff6b00;">🔥 ' + r.calories + ' ккал</span>';
+    html += '<span style="background:#fce4ec;color:#e74c3c;">🍗 ' + r.protein + ' г белка</span>';
+    html += '<span style="background:#fff8e1;color:#f39c12;">🥑 ' + r.fat + ' г жиров</span>';
+    html += '<span style="background:#e3f2fd;color:#3498db;">🍚 ' + r.carbs + ' г углеводов</span>';
+    html += '</div>';
+    html += '<p><strong>⏱️ Время:</strong> ' + r.cooking_time + ' мин | <strong>🍽️ Порций:</strong> ' + r.servings + '</p>';
+    html += '<p><strong>📋 Тип:</strong> ' + r.meal_type + ' | <strong>Цель:</strong> ' + r.goal + '</p>';
+    html += '<h3>📝 Ингредиенты</h3><p style="white-space:pre-wrap;line-height:1.6;">' + r.ingredients + '</p>';
+    html += '<h3>👨‍🍳 Приготовление</h3><p style="white-space:pre-wrap;line-height:1.6;">' + r.instructions + '</p>';
+    
+    openDetail(html);
+}
+
+// ===== СПОРТПИТ =====
+function openSportDetail(id) {
+    var s = sportsData[id];
+    if (!s) return;
+    
+    var html = '<button class="detail-close" onclick="closeDetail()">✕</button>';
+    if (s.image) html += '<img src="' + s.image + '" class="detail-img" alt="' + s.title + '">';
+    html += '<span class="cat-tag" style="margin-bottom:12px;">' + s.category + '</span>';
+    html += '<h2>💊 ' + s.title + '</h2>';
+    html += '<p style="color:var(--text2);margin-bottom:16px;">' + s.description + '</p>';
+    html += '<h3>💪 Эффект и преимущества</h3><p style="white-space:pre-wrap;line-height:1.6;">' + s.benefits + '</p>';
+    html += '<h3>📖 Как принимать</h3><p style="white-space:pre-wrap;line-height:1.6;">' + s.how_to_use + '</p>';
+    html += '<h3>💊 Дозировка</h3><p>' + s.dosage + '</p>';
+    if (s.side_effects) html += '<h3>⚠️ Побочные эффекты</h3><p style="white-space:pre-wrap;line-height:1.6;">' + s.side_effects + '</p>';
+    if (s.price_range) html += '<h3>💰 Цена</h3><p>' + s.price_range + '</p>';
+    
+    openDetail(html);
+}
+
+// ===== СТАТЬЯ =====
+function openArticleDetail(id) {
+    var a = articlesData[id];
+    if (!a) return;
+    
+    var html = '<button class="detail-close" onclick="closeDetail()">✕</button>';
+    if (a.image) html += '<img src="' + a.image + '" class="detail-img" alt="' + a.title + '">';
+    html += '<h2>📚 ' + a.title + '</h2>';
+    html += '<p style="color:var(--text2);font-size:12px;margin-bottom:16px;">📅 ' + a.date + '</p>';
+    html += '<div style="line-height:1.8;font-size:14px;white-space:pre-wrap;">' + a.content + '</div>';
+    
+    openDetail(html);
+}
+
+// ===== AI ДЕТАЛИ + ЭКСПОРТ =====
+function openAIDetail() {
+    if (!aiData) return;
+    var d = aiData;
+    
+    var menuHtml = '';
+    d.menu.forEach(function(m) {
+        menuHtml += '<tr><td>' + m.name + '</td><td>' + m.calories + '</td><td>' + m.protein + '</td><td>' + m.carbs + '</td><td>' + m.fat + '</td></tr>';
+    });
+    
+    var recHtml = '';
+    d.recommendations.forEach(function(r) {
+        recHtml += '<p style="margin:4px 0;font-size:14px;">' + r + '</p>';
+    });
+    
+    var html = '<button class="detail-close" onclick="closeDetail()">✕</button>';
+    html += '<h2>📊 Ваш план питания: <span style="color:var(--orange);">' + d.goal_text + '</span></h2>';
+    
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:16px 0;">';
+    html += '<div class="stat-mini"><div class="val" style="color:var(--orange);">' + d.bmr + '</div><div class="lbl">BMR (ккал)</div></div>';
+    html += '<div class="stat-mini"><div class="val" style="color:#ffc107;">' + d.tdee + '</div><div class="lbl">TDEE (ккал)</div></div>';
+    html += '<div class="stat-mini"><div class="val" style="color:var(--green);">' + d.target_calories + '</div><div class="lbl">Цель (ккал)</div></div>';
+    html += '<div class="stat-mini"><div class="val" style="color:var(--blue);">' + d.water + ' л</div><div class="lbl">Воды</div></div>';
+    html += '</div>';
+    
+    html += '<h3>🍗 БЖУ на день</h3>';
+    html += '<div class="detail-macros">';
+    html += '<span style="background:#fce4ec;color:#e74c3c;">🍗 Белки: ' + d.protein + ' г</span>';
+    html += '<span style="background:#fff8e1;color:#f39c12;">🥑 Жиры: ' + d.fat + ' г</span>';
+    html += '<span style="background:#e3f2fd;color:#3498db;">🍚 Углеводы: ' + d.carbs + ' г</span>';
+    html += '</div>';
+    html += '<p style="font-size:12px;color:var(--text2);">На прием (~' + d.cal_per_meal + ' ккал): Б ' + d.prot_per_meal + 'г / Ж ' + d.fat_per_meal + 'г / У ' + d.carbs_per_meal + 'г</p>';
+    
+    html += '<h3>📅 Примерное меню на день</h3>';
+    html += '<div class="table-wrap"><table><thead><tr><th>Прием</th><th>Ккал</th><th>Белки</th><th>Углеводы</th><th>Жиры</th></tr></thead><tbody>' + menuHtml + '</tbody></table></div>';
+    
+    html += '<h3>📝 Рекомендации</h3><div style="background:var(--input);padding:14px;border-radius:8px;">' + recHtml + '</div>';
+    
+    html += '<div style="margin-top:20px;text-align:center;">';
+    html += '<button onclick="exportAIExcel()" class="export-btn">📊 Скачать план в Excel</button>';
+    html += '</div>';
+    
+    openDetail(html);
+}
+
+// ===== ЭКСПОРТ В EXCEL (КРАСИВАЯ ТАБЛИЦА) =====
+function exportAIExcel() {
+    if (!aiData) return;
+    var d = aiData;
+    var today = new Date().toLocaleDateString('ru-RU');
+    
+    // Создаем HTML таблицу для Excel
+    var html = '';
+    html += '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+    html += '<head>';
+    html += '<meta charset="UTF-8">';
+    html += '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">';
+    html += '<!--[if gte mso 9]><xml>';
+    html += '<x:ExcelWorkbook>';
+    html += '<x:ExcelWorksheets>';
+    html += '<x:ExcelWorksheet>';
+    html += '<x:Name>План питания SOTKA</x:Name>';
+    html += '<x:WorksheetOptions>';
+    html += '<x:DisplayGridlines/>';
+    html += '</x:WorksheetOptions>';
+    html += '</x:ExcelWorksheet>';
+    html += '</x:ExcelWorksheets>';
+    html += '</x:ExcelWorkbook>';
+    html += '</xml><![endif]-->';
+    html += '<style>';
+    html += '  @page { size: A4; margin: 1.5cm; }';
+    html += '  body { font-family: "Calibri", "Arial", sans-serif; margin: 30px; color: #333; }';
+    
+    // Заголовок
+    html += '  .main-title { ';
+    html += '    background: linear-gradient(135deg, #FF6B00, #FF8533); ';
+    html += '    padding: 20px; ';
+    html += '    text-align: center; ';
+    html += '    border-radius: 10px; ';
+    html += '    margin-bottom: 25px; ';
+    html += '  }';
+    html += '  .main-title h1 { color: white; font-size: 24px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 2px; }';
+    html += '  .main-title p { color: rgba(255,255,255,0.9); font-size: 14px; margin: 3px 0; }';
+    
+    // Заголовки секций
+    html += '  .section-title { ';
+    html += '    color: #FF6B00; ';
+    html += '    font-size: 18px; ';
+    html += '    font-weight: bold; ';
+    html += '    border-bottom: 3px solid #FF6B00; ';
+    html += '    padding-bottom: 8px; ';
+    html += '    margin: 25px 0 15px 0; ';
+    html += '  }';
+    
+    // Таблицы
+    html += '  table { ';
+    html += '    width: 100%; ';
+    html += '    border-collapse: collapse; ';
+    html += '    margin: 15px 0; ';
+    html += '    box-shadow: 0 2px 8px rgba(0,0,0,0.1); ';
+    html += '  }';
+    html += '  th { ';
+    html += '    background-color: #FF6B00; ';
+    html += '    color: white; ';
+    html += '    padding: 12px 15px; ';
+    html += '    border: 1px solid #E55D00; ';
+    html += '    font-weight: bold; ';
+    html += '    font-size: 13px; ';
+    html += '    text-align: center; ';
+    html += '    text-transform: uppercase; ';
+    html += '    letter-spacing: 0.5px; ';
+    html += '  }';
+    html += '  td { ';
+    html += '    padding: 10px 15px; ';
+    html += '    border: 1px solid #DEE2E6; ';
+    html += '    font-size: 13px; ';
+    html += '    text-align: center; ';
+    html += '  }';
+    html += '  tr:nth-child(even) td { background-color: #F8F9FA; }';
+    html += '  tr:hover td { background-color: #FFF3E0; }';
+    
+    // Строки с итогами
+    html += '  .total-row td { ';
+    html += '    background-color: #FFF3E0 !important; ';
+    html += '    font-weight: bold; ';
+    html += '    font-size: 15px; ';
+    html += '    border-top: 2px solid #FF6B00; ';
+    html += '    border-bottom: 2px solid #FF6B00; ';
+    html += '  }';
+    
+    // Цвета для БЖУ
+    html += '  .protein { color: #C0392B; font-weight: bold; }';
+    html += '  .fat { color: #E67E22; font-weight: bold; }';
+    html += '  .carbs { color: #2980B9; font-weight: bold; }';
+    html += '  .calories { color: #27AE60; font-weight: bold; }';
+    html += '  .water { color: #16A085; }';
+    
+    // Инфо таблица
+    html += '  .info-table td:first-child { ';
+    html += '    text-align: left; ';
+    html += '    font-weight: bold; ';
+    html += '    background-color: #FFF8F0; ';
+    html += '    width: 55%; ';
+    html += '  }';
+    html += '  .info-table td:last-child { ';
+    html += '    text-align: center; ';
+    html += '    font-size: 14px; ';
+    html += '  }';
+    
+    // Лейбл цели
+    html += '  .goal-badge { ';
+    html += '    display: inline-block; ';
+    html += '    padding: 6px 18px; ';
+    html += '    background: #FF6B00; ';
+    html += '    color: white; ';
+    html += '    border-radius: 20px; ';
+    html += '    font-weight: bold; ';
+    html += '    font-size: 13px; ';
+    html += '  }';
+    
+    // Блок с рекомендациями
+    html += '  .recommendations { ';
+    html += '    background-color: #FFF8F0; ';
+    html += '    border-left: 5px solid #FF6B00; ';
+    html += '    padding: 15px 20px; ';
+    html += '    margin: 15px 0; ';
+    html += '  }';
+    html += '  .recommendations li { margin: 8px 0; font-size: 13px; line-height: 1.5; }';
+    
+    // Важное примечание
+    html += '  .warning-box { ';
+    html += '    background-color: #FFF3CD; ';
+    html += '    border: 1px solid #FFC107; ';
+    html += '    border-left: 5px solid #FFC107; ';
+    html += '    padding: 15px; ';
+    html += '    margin: 20px 0; ';
+    html += '    border-radius: 5px; ';
+    html += '  }';
+    
+    // Подвал
+    html += '  .footer { ';
+    html += '    text-align: center; ';
+    html += '    color: #999; ';
+    html += '    font-size: 10px; ';
+    html += '    margin-top: 30px; ';
+    html += '    padding-top: 15px; ';
+    html += '    border-top: 1px solid #DEE2E6; ';
+    html += '  }';
+    html += '</style>';
+    html += '</head>';
+    html += '<body>';
+    
+    // ===== ЗАГОЛОВОК =====
+    html += '<div class="main-title">';
+    html += '  <h1>🍎 План питания SOTKA</h1>';
+    html += '  <p><span class="goal-badge" style="background:white;color:#FF6B00;">' + d.goal_text + '</span></p>';
+    html += '  <p>Дата создания: ' + today + '</p>';
+    html += '</div>';
+    
+    // ===== ОСНОВНЫЕ ПОКАЗАТЕЛИ =====
+    html += '<div class="section-title">📊 Основные показатели</div>';
+    html += '<table class="info-table">';
+    html += '  <tr><td>🔥 BMR (базальный метаболизм)</td><td class="calories">' + d.bmr + ' ккал/день</td></tr>';
+    html += '  <tr><td>⚡ TDEE (общий расход энергии)</td><td style="font-weight:bold;font-size:15px;">' + d.tdee + ' ккал/день</td></tr>';
+    html += '  <tr><td>🎯 Целевые калории</td><td class="calories" style="font-size:18px;">' + d.target_calories + ' ккал/день</td></tr>';
+    html += '  <tr><td>💧 Рекомендуемое количество воды</td><td class="water">' + d.water + ' литров/день</td></tr>';
+    html += '</table>';
+    
+    // ===== БЖУ =====
+    html += '<div class="section-title">🍗 Белки · Жиры · Углеводы</div>';
+    html += '<table>';
+    html += '  <thead>';
+    html += '    <tr>';
+    html += '      <th>Нутриент</th>';
+    html += '      <th>Граммы</th>';
+    html += '      <th>Калории</th>';
+    html += '      <th>% от рациона</th>';
+    html += '      <th>На 1 прием (~' + d.cal_per_meal + ' ккал)</th>';
+    html += '    </tr>';
+    html += '  </thead>';
+    html += '  <tbody>';
+    
+    var proteinPercent = Math.round((d.protein * 4) / d.target_calories * 100);
+    var fatPercent = Math.round((d.fat * 9) / d.target_calories * 100);
+    var carbsPercent = Math.round((d.carbs * 4) / d.target_calories * 100);
+    
+    html += '    <tr>';
+    html += '      <td style="text-align:left;font-weight:bold;">🍗 Белки</td>';
+    html += '      <td class="protein">' + d.protein + ' г</td>';
+    html += '      <td>' + (d.protein * 4) + ' ккал</td>';
+    html += '      <td>' + proteinPercent + '%</td>';
+    html += '      <td>' + d.prot_per_meal + ' г</td>';
+    html += '    </tr>';
+    
+    html += '    <tr>';
+    html += '      <td style="text-align:left;font-weight:bold;">🥑 Жиры</td>';
+    html += '      <td class="fat">' + d.fat + ' г</td>';
+    html += '      <td>' + (d.fat * 9) + ' ккал</td>';
+    html += '      <td>' + fatPercent + '%</td>';
+    html += '      <td>' + d.fat_per_meal + ' г</td>';
+    html += '    </tr>';
+    
+    html += '    <tr>';
+    html += '      <td style="text-align:left;font-weight:bold;">🍚 Углеводы</td>';
+    html += '      <td class="carbs">' + d.carbs + ' г</td>';
+    html += '      <td>' + (d.carbs * 4) + ' ккал</td>';
+    html += '      <td>' + carbsPercent + '%</td>';
+    html += '      <td>' + d.carbs_per_meal + ' г</td>';
+    html += '    </tr>';
+    
+    html += '    <tr class="total-row">';
+    html += '      <td style="text-align:left;">📊 ИТОГО</td>';
+    html += '      <td>—</td>';
+    html += '      <td>' + d.target_calories + ' ккал</td>';
+    html += '      <td>100%</td>';
+    html += '      <td>—</td>';
+    html += '    </tr>';
+    html += '  </tbody>';
+    html += '</table>';
+    
+    // ===== МЕНЮ =====
+    html += '<div class="section-title">📅 Примерное меню на день</div>';
+    html += '<table>';
+    html += '  <thead>';
+    html += '    <tr>';
+    html += '      <th style="width:5%;">№</th>';
+    html += '      <th style="width:20%;">Прием пищи</th>';
+    html += '      <th style="width:10%;">Калории</th>';
+    html += '      <th style="width:25%;">Белки (источник)</th>';
+    html += '      <th style="width:25%;">Углеводы (источник)</th>';
+    html += '      <th style="width:15%;">Жиры (источник)</th>';
+    html += '    </tr>';
+    html += '  </thead>';
+    html += '  <tbody>';
+    
+    var totalCal = 0;
+    d.menu.forEach(function(m, index) {
+        totalCal += m.calories;
+        html += '    <tr>';
+        html += '      <td>' + (index + 1) + '</td>';
+        html += '      <td style="text-align:left;font-weight:bold;">' + m.name + '</td>';
+        html += '      <td class="calories">' + m.calories + ' ккал</td>';
+        html += '      <td style="text-align:left;font-size:11px;">' + m.protein.replace(/;/g, ',') + '</td>';
+        html += '      <td style="text-align:left;font-size:11px;">' + m.carbs.replace(/;/g, ',') + '</td>';
+        html += '      <td style="text-align:left;font-size:11px;">' + m.fat.replace(/;/g, ',') + '</td>';
+        html += '    </tr>';
+    });
+    
+    html += '    <tr class="total-row">';
+    html += '      <td colspan="2" style="text-align:left;">📊 ИТОГО ЗА ДЕНЬ</td>';
+    html += '      <td>' + d.target_calories + ' ккал</td>';
+    html += '      <td>' + d.protein + ' г белка</td>';
+    html += '      <td>' + d.carbs + ' г углеводов</td>';
+    html += '      <td>' + d.fat + ' г жиров</td>';
+    html += '    </tr>';
+    html += '  </tbody>';
+    html += '</table>';
+    
+    // ===== РЕКОМЕНДАЦИИ =====
+    html += '<div class="section-title">📝 Рекомендации</div>';
+    html += '<div class="recommendations">';
+    html += '  <ol style="margin:0;padding-left:25px;">';
+    d.recommendations.forEach(function(r) {
+        html += '    <li>' + r + '</li>';
+    });
+    html += '  </ol>';
+    html += '</div>';
+    
+    // ===== ВАЖНО =====
+    html += '<div class="warning-box">';
+    html += '  <strong>⚠️ Важно!</strong><br>';
+    html += '  Данный план питания носит рекомендательный характер и составлен автоматически на основе введенных параметров. ';
+    html += '  Индивидуальные потребности могут отличаться. Перед началом любой диеты или изменением режима питания ';
+    html += '  настоятельно рекомендуется проконсультироваться с врачом-диетологом.';
+    html += '</div>';
+    
+    // ===== ПОДВАЛ =====
+    html += '<div class="footer">';
+    html += '  <p><strong>© SOTKA Gym Management System</strong></p>';
+    html += '  <p>Тренажерный зал SOTKA | Республика Коми, с. Корткерос, ул. Набережная, д. 8</p>';
+    html += '  <p>📞 8(82136)9-96-12 | 📧 info@sotka.ru</p>';
+    html += '  <p>Документ создан: ' + today + '</p>';
+    html += '</div>';
+    
+    html += '</body></html>';
+    
+    // Сохраняем как .xls (открывается в Excel)
+    var blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    var link = document.createElement('a');
+    var url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'SOTKA_План_питания_' + d.goal_text.replace(/\s+/g, '_') + '.xls');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

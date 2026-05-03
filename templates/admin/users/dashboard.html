@@ -1,0 +1,263 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .dashboard-container {
+        padding: 20px;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-box {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .stat-box h3 {
+        font-size: 14px;
+        opacity: 0.9;
+        margin-bottom: 10px;
+    }
+    
+    .stat-box .number {
+        font-size: 32px;
+        font-weight: bold;
+    }
+    
+    .stat-box.orange {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    
+    .stat-box.green {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    
+    .stat-box.blue {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    }
+    
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    
+    .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        padding: 20px;
+    }
+    
+    .card h2 {
+        margin-bottom: 15px;
+        color: #333;
+        border-bottom: 2px solid #417690;
+        padding-bottom: 10px;
+    }
+    
+    .quick-links {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+    }
+    
+    .quick-link {
+        background: #417690;
+        color: white;
+        padding: 15px;
+        text-align: center;
+        border-radius: 5px;
+        text-decoration: none;
+        transition: transform 0.2s;
+    }
+    
+    .quick-link:hover {
+        transform: translateY(-2px);
+        background: #205067;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    th, td {
+        padding: 8px 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    
+    th {
+        background: #f8f9fa;
+        font-weight: bold;
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        color: white;
+    }
+    
+    .badge-success { background: #28a745; }
+    .badge-warning { background: #ffc107; color: #333; }
+    .badge-info { background: #17a2b8; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>{{ title }}</h1>
+    
+    <!-- Статистика -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <h3>Всего пользователей</h3>
+            <div class="number">{{ stats.total_users }}</div>
+        </div>
+        <div class="stat-box orange">
+            <h3>Активных пользователей</h3>
+            <div class="number">{{ stats.active_users }}</div>
+        </div>
+        <div class="stat-box green">
+            <h3>Новых сегодня</h3>
+            <div class="number">{{ stats.new_users_today }}</div>
+        </div>
+        <div class="stat-box blue">
+            <h3>Активных абонементов</h3>
+            <div class="number">{{ stats.total_memberships }}</div>
+        </div>
+        <div class="stat-box">
+            <h3>Продано сегодня</h3>
+            <div class="number">{{ stats.memberships_sold_today }}</div>
+        </div>
+        <div class="stat-box orange">
+            <h3>Сейчас в зале</h3>
+            <div class="number">{{ stats.active_visits }}</div>
+        </div>
+        <div class="stat-box green">
+            <h3>Посещений сегодня</h3>
+            <div class="number">{{ stats.total_visits_today }}</div>
+        </div>
+        <div class="stat-box blue">
+            <h3>За неделю</h3>
+            <div class="number">{{ stats.weekly_visits|default:"0" }}</div>
+        </div>
+    </div>
+    
+    <!-- Быстрые ссылки -->
+    <div class="card" style="margin-bottom: 20px;">
+        <h2>Быстрые действия</h2>
+        <div class="quick-links">
+            <a href="{% url 'admin:users_customuser_add' %}" class="quick-link">➕ Новый пользователь</a>
+            <a href="{% url 'admin:users_membership_add' %}" class="quick-link">💳 Новый абонемент</a>
+            <a href="{% url 'admin:gym_gymvisit_changelist' %}" class="quick-link">📋 Посещения</a>
+            <a href="{% url 'admin:content_videocontent_add' %}" class="quick-link">🎥 Добавить видео</a>
+            <a href="{% url 'admin:content_photocontent_add' %}" class="quick-link">📸 Добавить фото</a>
+            <a href="{% url 'admin:content_nutritionarticle_add' %}" class="quick-link">📝 Новая статья</a>
+            <a href="{% url 'admin-export-full' %}" class="quick-link">📊 Полный экспорт</a>
+            <a href="{% url 'admin:users_customuser_bulk_update' %}" class="quick-link">👥 Массовое обновление</a>
+        </div>
+    </div>
+    
+    <!-- Последние регистрации и абонементы -->
+    <div class="content-grid">
+        <div class="card">
+            <h2>Последние регистрации</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Пользователь</th>
+                        <th>Тип</th>
+                        <th>Дата</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td><a href="{% url 'admin:users_customuser_change' user.id %}">{{ user.get_full_name }}</a></td>
+                        <td><span class="badge badge-info">{{ user.get_user_type_display }}</span></td>
+                        <td>{{ user.date_joined|date:"d.m.Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card">
+            <h2>Последние продажи</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Клиент</th>
+                        <th>Абонемент</th>
+                        <th>Дата</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for memb in recent_memberships %}
+                    <tr>
+                        <td>{{ memb.user.get_full_name }}</td>
+                        <td>{{ memb.get_membership_type_display }}</td>
+                        <td>{{ memb.purchase_date|date:"d.m.Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Сейчас в зале -->
+    <div class="card" style="margin-top: 20px;">
+        <h2>Сейчас в зале ({{ active_visits|length }})</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Клиент</th>
+                    <th>Тип</th>
+                    <th>Зона</th>
+                    <th>Время входа</th>
+                    <th>В зале</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for visit in active_visits %}
+                <tr>
+                    <td>{{ visit.user.get_full_name }}</td>
+                    <td>{{ visit.user.get_user_type_display }}</td>
+                    <td>{{ visit.get_visit_area_display }}</td>
+                    <td>{{ visit.entry_time|date:"H:i" }}</td>
+                    <td>
+                        <span class="badge badge-success">
+                            {% with duration=visit.entry_time|timesince %}
+                                {{ duration }}
+                            {% endwith %}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 20px;">
+                        В зале пока никого нет
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

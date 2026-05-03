@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block title %}Мой профиль | SOTKA{% endblock %}
+
+{% block content %}
+<style>
+    .profile-layout { display: flex; gap: 20px; flex-wrap: wrap; }
+    .profile-sidebar { flex: 0 0 280px; }
+    .profile-main { flex: 1; min-width: 320px; }
+    
+    .avatar-section { text-align: center; }
+    .avatar-xl {
+        width: 140px; height: 140px; border-radius: 50%; object-fit: cover;
+        border: 4px solid var(--orange); box-shadow: 0 0 30px rgba(255,107,0,0.3);
+        transition: all 0.3s;
+    }
+    .avatar-xl:hover { transform: scale(1.03); }
+    
+    .avatar-placeholder-xl {
+        width: 140px; height: 140px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--orange), #ff5500);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 52px; font-weight: 900; color: white;
+        margin: 0 auto; box-shadow: 0 0 30px rgba(255,107,0,0.3);
+    }
+    
+    .avatar-upload-btn {
+        margin-top: 12px; cursor: pointer; font-size: 12px; color: var(--orange);
+        text-decoration: underline; display: inline-block;
+    }
+    
+    .user-name { font-size: 20px; font-weight: 700; margin-top: 12px; }
+    .user-role { color: var(--text2); font-size: 13px; margin-top: 4px; }
+    
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .info-item {
+        background: var(--input); padding: 14px 16px; border-radius: 8px;
+        border: 1px solid var(--border);
+    }
+    .info-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .info-value { font-size: 14px; font-weight: 600; }
+    
+    .stats-row {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    .stat-item {
+        background: var(--input); padding: 20px; border-radius: 8px;
+        text-align: center; border: 1px solid var(--border);
+    }
+    .stat-value { font-size: 36px; font-weight: 900; }
+    .stat-desc { font-size: 11px; color: var(--text2); text-transform: uppercase; margin-top: 4px; }
+    
+    .membership-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .m-card {
+        background: var(--input); padding: 18px; border-radius: 8px;
+        border-left: 4px solid var(--orange); transition: all 0.2s;
+    }
+    .m-card:hover { transform: translateX(3px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+    .m-card.free { border-left-color: var(--blue); }
+    .m-card h4 { font-size: 15px; margin-bottom: 8px; }
+    .m-card .m-remaining { font-size: 28px; font-weight: 900; }
+    .m-card .m-total { font-size: 13px; color: var(--text2); }
+    
+    .progress-bar {
+        background: rgba(255,255,255,0.1); border-radius: 10px;
+        height: 8px; overflow: hidden; margin: 10px 0;
+    }
+    .progress-fill {
+        height: 100%; background: linear-gradient(90deg, var(--orange), #ff5500);
+        border-radius: 10px; transition: width 0.5s;
+    }
+    
+    .quick-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    
+    @media (max-width: 768px) {
+        .profile-sidebar { flex: 0 0 100%; }
+        .info-grid { grid-template-columns: 1fr; }
+        .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+        .stats-row { grid-template-columns: 1fr; }
+        .membership-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<!-- Панель для персонала -->
+{% if user.is_staff %}
+<div class="card" style="background: linear-gradient(135deg, rgba(220,53,69,0.2), rgba(255,107,0,0.2)); border: 1px solid rgba(255,107,0,0.3);">
+    <h2 style="color: white; border-bottom-color: rgba(255,255,255,0.2);">⚙️ Панель управления</h2>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="/admin/" class="btn btn-danger">⚙️ Админ-панель Django</a>
+        <a href="/gym/reception/" class="btn btn-primary">🛎️ Панель ресепшена</a>
+        <a href="/gym/export-report/" class="btn btn-success">📊 Экспорт отчета</a>
+        <a href="/gym/export-week/" class="btn btn-info">📅 За неделю</a>
+        <a href="/gym/export-month/" class="btn btn-info">📆 За месяц</a>
+    </div>
+</div>
+{% endif %}
+
+<div class="profile-layout">
+    <!-- Левая колонка -->
+    <div class="profile-sidebar">
+        <div class="card">
+            <div class="avatar-section">
+                <div class="avatar-wrap" onclick="document.getElementById('avatarInput').click()" style="cursor:pointer;">
+                    {% if user.avatar %}
+                        <img src="{{ user.avatar.url }}" class="avatar-xl" alt="Аватар">
+                    {% else %}
+                        <div class="avatar-placeholder-xl">
+                            {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+                        </div>
+                    {% endif %}
+                    <div class="avatar-upload-btn">📷 Изменить фото</div>
+                </div>
+                <form method="post" action="/profile/upload-avatar/" enctype="multipart/form-data" id="avatarForm" style="display:none;">
+                    {% csrf_token %}
+                    <input type="file" name="avatar" id="avatarInput" accept="image/*" onchange="document.getElementById('avatarForm').submit()">
+                </form>
+                
+                <div class="user-name">{{ user.get_full_name }}</div>
+                <div class="user-role">
+                    <span class="badge badge-o">{{ user.get_user_type_display }}</span>
+                    {% if user.client_category %}
+                        <span class="badge badge-b">{{ user.get_client_category_display }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Статистика -->
+        <div class="card">
+            <h2>📊 Статистика</h2>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-value" style="color: var(--orange);">{{ total_visits }}</div>
+                    <div class="stat-desc">Всего визитов</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" style="color: var(--green);">{{ this_month }}</div>
+                    <div class="stat-desc">В этом месяце</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Правая колонка -->
+    <div class="profile-main">
+        <!-- Информация -->
+        <div class="card">
+            <h2>📋 Личная информация</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Фамилия</div>
+                    <div class="info-value">{{ user.last_name|default:"—" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Имя</div>
+                    <div class="info-value">{{ user.first_name|default:"—" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Отчество</div>
+                    <div class="info-value">{{ user.middle_name|default:"—" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Логин</div>
+                    <div class="info-value">@{{ user.username }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">📧 Email</div>
+                    <div class="info-value" style="font-size:12px;">{{ user.email }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">📱 Телефон</div>
+                    <div class="info-value">{{ user.phone_number }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">📅 Регистрация</div>
+                    <div class="info-value">{{ user.date_joined|date:"d.m.Y" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">🔑 Последний вход</div>
+                    <div class="info-value" style="font-size:12px;">{{ user.last_login|date:"d.m.Y H:i"|default:"—" }}</div>
+                </div>
+            </div>
+            {% if not user.is_staff %}
+            <p style="color: var(--orange); font-size: 12px; margin-top: 12px; padding: 10px; background: rgba(255,107,0,0.1); border-radius: 6px;">
+                ⚠️ Для изменения личных данных обратитесь на ресепшен
+            </p>
+            {% endif %}
+        </div>
+        
+        <!-- Абонементы -->
+        <div class="card">
+            <h2>💳 Мои абонементы</h2>
+            {% if memberships %}
+                <div class="membership-grid">
+                    {% for m in memberships %}
+                    <div class="m-card {% if m.membership_type == 'free' %}free{% endif %}">
+                        <h4>{% if m.membership_type == 'free' %}🆓 {% endif %}{{ m.get_membership_type_display }}</h4>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                            <div>
+                                <div class="m-remaining" style="color: {% if m.remaining_visits > 0 %}var(--green){% else %}var(--red){% endif %};">
+                                    {{ m.remaining_visits }}
+                                </div>
+                                <div class="m-total">из {{ m.total_visits }} посещений</div>
+                            </div>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {% widthratio m.remaining_visits m.total_visits 100 %}%;"></div>
+                        </div>
+                        <div style="font-size: 11px; color: var(--text2);">
+                            📅 {{ m.purchase_date|date:"d.m.Y" }} → {{ m.expiration_date|date:"d.m.Y" }}
+                            {% if m.price %} | 💰 {{ m.price }} руб.{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 30px; color: var(--text2);">
+                    <div style="font-size: 40px; margin-bottom: 10px;">💳</div>
+                    <p>У вас пока нет активных абонементов</p>
+                    <p style="font-size: 12px;">Приобрести можно на ресепшене</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- История -->
+        <div class="card">
+            <h2>📋 История посещений</h2>
+            {% if visits %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Дата</th><th>Вход</th><th>Выход</th><th>Зона</th><th>Время</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for v in visits %}
+                        <tr>
+                            <td>{{ v.entry_time|date:"d.m.Y" }}</td>
+                            <td>{{ v.entry_time|time:"H:i" }}</td>
+                            <td>{% if v.exit_time %}{{ v.exit_time|time:"H:i" }}{% else %}<span class="badge badge-g">В зале</span>{% endif %}</td>
+                            <td>{{ v.get_visit_area_display }}</td>
+                            <td>{{ v.get_duration }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 30px; color: var(--text2);">
+                <div style="font-size: 40px; margin-bottom: 10px;">📋</div>
+                <p>История посещений пуста</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

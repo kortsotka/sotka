@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Фото упражнений | SOTKA{% endblock %}
+
+{% block content %}
+<style>
+    .photo-page h1 { font-size: 24px; font-weight: 900; color: var(--orange); margin-bottom: 5px; }
+    .photo-page .subtitle { color: var(--text2); font-size: 13px; margin-bottom: 16px; }
+    
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    .filter-bar .filter-label { font-size: 11px; color: var(--text2); text-transform: uppercase; font-weight: 600; margin-right: 4px; }
+    .filter-bar a { padding: 7px 14px; border-radius: 20px; font-size: 11px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--text2); background: var(--card); transition: .2s; white-space: nowrap; }
+    .filter-bar a.active, .filter-bar a:hover { background: var(--orange); color: white; border-color: var(--orange); }
+    
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    
+    .photo-card { background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); transition: all .3s; cursor: pointer; }
+    .photo-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(255,107,0,0.2); border-color: var(--orange); }
+    
+    .photo-image { position: relative; width: 100%; aspect-ratio: 4/3; overflow: hidden; background: linear-gradient(135deg, #1a1a2e, #2a1a0e); display: flex; align-items: center; justify-content: center; }
+    .photo-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+    .photo-card:hover .photo-image img { transform: scale(1.05); }
+    .photo-placeholder { font-size: 60px; opacity: 0.5; }
+    
+    .photo-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); color: white; padding: 3px 8px; border-radius: 10px; font-size: 9px; font-weight: 600; }
+    
+    .photo-body { padding: 14px; }
+    .photo-body h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .photo-body .exercise-name { font-size: 13px; color: var(--orange); font-weight: 600; margin-bottom: 6px; }
+    .photo-body p { font-size: 12px; color: var(--text2); line-height: 1.4; margin-bottom: 8px; }
+    .muscle-badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 10px; font-weight: 600; background: rgba(255,107,0,0.15); color: var(--orange); }
+    
+    /* Модальное окно */
+    .photo-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.96); z-index: 300; align-items: center; justify-content: center; flex-direction: column; }
+    .photo-modal.open { display: flex; }
+    .photo-modal img { max-width: 90vw; max-height: 75vh; border-radius: 10px; object-fit: contain; }
+    .photo-modal-close { position: absolute; top: 16px; right: 24px; font-size: 32px; color: white; cursor: pointer; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border-radius: 50%; z-index: 10; }
+    .photo-modal-close:hover { background: var(--red); }
+    .photo-modal-info { text-align: center; margin-top: 14px; color: white; }
+    .photo-modal-info h2 { font-size: 20px; color: var(--orange); margin-bottom: 4px; }
+    .photo-modal-info p { color: var(--text2); font-size: 13px; margin: 2px 0; }
+    .photo-nav { display: flex; gap: 10px; margin-top: 12px; }
+    .photo-nav-btn { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.12); color: white; border: none; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: .2s; }
+    .photo-nav-btn:hover { background: var(--orange); }
+    .photo-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .photo-thumbnails { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; justify-content: center; max-width: 90vw; }
+    .photo-thumb { width: 60px; height: 44px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 2px solid transparent; opacity: 0.5; transition: .2s; }
+    .photo-thumb.active { border-color: var(--orange); opacity: 1; }
+    .photo-thumb:hover { opacity: 0.85; }
+    
+    .photo-counter { color: var(--text2); font-size: 12px; margin-top: 4px; }
+
+    @media(max-width:768px){ .photo-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="photo-page">
+    <h1>📸 Упражнения и техника</h1>
+    <p class="subtitle">Наглядные фото упражнений с правильной техникой выполнения для всех групп мышц</p>
+    
+    <!-- Фильтры по группе мышц -->
+    <div class="filter-bar">
+        <span class="filter-label">Группа мышц:</span>
+        <a href="?muscle=" class="{% if not current_group %}active{% endif %}">Все</a>
+        <a href="?muscle=chest" class="{% if current_group == 'chest' %}active{% endif %}">Грудь</a>
+        <a href="?muscle=back" class="{% if current_group == 'back' %}active{% endif %}">Спина</a>
+        <a href="?muscle=legs" class="{% if current_group == 'legs' %}active{% endif %}">Ноги</a>
+        <a href="?muscle=arms" class="{% if current_group == 'arms' %}active{% endif %}">Руки</a>
+        <a href="?muscle=shoulders" class="{% if current_group == 'shoulders' %}active{% endif %}">Плечи</a>
+        <a href="?muscle=abs" class="{% if current_group == 'abs' %}active{% endif %}">Пресс</a>
+    </div>
+    
+    <!-- Сетка фото -->
+    <div class="photo-grid">
+        {% for photo in photos %}
+        <div class="photo-card" onclick="{% if photo.image %}openPhotoByExercise('{{ photo.exercise_name|escapejs }}'){% endif %}">
+            <div class="photo-image">
+                {% if photo.image %}
+                    <img src="{{ photo.image.url }}" alt="{{ photo.title }}">
+                {% else %}
+                    <div class="photo-placeholder">🏋️</div>
+                {% endif %}
+                {% if photo.exercise_photos.count > 1 %}
+                <div class="photo-badge">{{ photo.exercise_photos.count }} фото</div>
+                {% endif %}
+            </div>
+            <div class="photo-body">
+                <h3>{{ photo.title }}</h3>
+                <p class="exercise-name">{{ photo.exercise_name }}</p>
+                <p>{{ photo.description|truncatechars:80 }}</p>
+                <span class="muscle-badge">{{ photo.get_muscle_group_display }}</span>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text2);">
+            <div style="font-size:60px;margin-bottom:12px;">📸</div>
+            <p style="font-size:16px;">Фото упражнений скоро появятся</p>
+            <p style="font-size:13px;">Загрузите фото через админ-панель: Content → Фото</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Модальное окно -->
+<div class="photo-modal" id="photoModal">
+    <span class="photo-modal-close" onclick="closePhotoModal()">✕</span>
+    <img id="photoModalImage" src="" alt="">
+    <div class="photo-modal-info">
+        <h2 id="photoModalTitle"></h2>
+        <p id="photoModalMuscle"></p>
+        <p id="photoModalDesc"></p>
+        <p class="photo-counter" id="photoCounter"></p>
+    </div>
+    <div class="photo-nav">
+        <button class="photo-nav-btn" onclick="prevPhotoModal()" id="prevPhotoBtn">◀</button>
+        <button class="photo-nav-btn" onclick="nextPhotoModal()" id="nextPhotoBtn">▶</button>
+    </div>
+    <div class="photo-thumbnails" id="photoThumbnails"></div>
+</div>
+
+<script>
+// Группируем фото по упражнениям
+var exerciseGroups = {};
+var currentExercise = '';
+var currentPhotoIdx = 0;
+
+{% regroup photos by exercise_name as exercise_list %}
+{% for exercise in exercise_list %}
+exerciseGroups['{{ exercise.grouper|escapejs }}'] = [];
+{% for photo in exercise.list %}
+{% if photo.image %}
+exerciseGroups['{{ exercise.grouper|escapejs }}'].push({
+    url: "{{ photo.image.url }}",
+    title: "{{ photo.title|escapejs }}",
+    exercise: "{{ photo.exercise_name|escapejs }}",
+    description: "{{ photo.description|escapejs }}",
+    muscle: "{{ photo.get_muscle_group_display|escapejs }}"
+});
+{% endif %}
+{% endfor %}
+{% endfor %}
+
+function openPhotoByExercise(exerciseName) {
+    if (!exerciseGroups[exerciseName] || exerciseGroups[exerciseName].length === 0) return;
+    
+    currentExercise = exerciseName;
+    currentPhotoIdx = 0;
+    updatePhotoModal();
+    document.getElementById('photoModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closePhotoModal() {
+    document.getElementById('photoModal').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+function prevPhotoModal() {
+    var photos = exerciseGroups[currentExercise];
+    if (!photos) return;
+    if (currentPhotoIdx > 0) { currentPhotoIdx--; updatePhotoModal(); }
+}
+
+function nextPhotoModal() {
+    var photos = exerciseGroups[currentExercise];
+    if (!photos) return;
+    if (currentPhotoIdx < photos.length - 1) { currentPhotoIdx++; updatePhotoModal(); }
+}
+
+function updatePhotoModal() {
+    var photos = exerciseGroups[currentExercise];
+    if (!photos || photos.length === 0) return;
+    
+    var photo = photos[currentPhotoIdx];
+    document.getElementById('photoModalImage').src = photo.url;
+    document.getElementById('photoModalTitle').textContent = photo.title;
+    document.getElementById('photoModalMuscle').textContent = photo.exercise + ' | ' + photo.muscle;
+    document.getElementById('photoModalDesc').textContent = photo.description;
+    document.getElementById('photoCounter').textContent = 'Фото ' + (currentPhotoIdx + 1) + ' из ' + photos.length;
+    
+    document.getElementById('prevPhotoBtn').disabled = currentPhotoIdx === 0;
+    document.getElementById('nextPhotoBtn').disabled = currentPhotoIdx === photos.length - 1;
+    
+    // Миниатюры
+    var thumbsHtml = '';
+    photos.forEach(function(p, i) {
+        thumbsHtml += '<img src="' + p.url + '" class="photo-thumb' + (i === currentPhotoIdx ? ' active' : '') + '" onclick="currentPhotoIdx=' + i + ';updatePhotoModal();" title="' + p.title + '">';
+    });
+    document.getElementById('photoThumbnails').innerHTML = thumbsHtml;
+}
+
+// Навигация
+document.addEventListener('keydown', function(e) {
+    if (!document.getElementById('photoModal').classList.contains('open')) return;
+    if (e.key === 'Escape') closePhotoModal();
+    if (e.key === 'ArrowLeft') prevPhotoModal();
+    if (e.key === 'ArrowRight') nextPhotoModal();
+});
+
+document.getElementById('photoModal').addEventListener('click', function(e) {
+    if (e.target === this) closePhotoModal();
+});
+
+// Свайпы для мобильных
+var ts = 0;
+document.getElementById('photoModal').addEventListener('touchstart', function(e) { ts = e.changedTouches[0].screenX; });
+document.getElementById('photoModal').addEventListener('touchend', function(e) {
+    var d = ts - e.changedTouches[0].screenX;
+    if (Math.abs(d) > 50) { if (d > 0) nextPhotoModal(); else prevPhotoModal(); }
+});
+</script>
+{% endblock %}

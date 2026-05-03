@@ -1,0 +1,82 @@
+from PIL import Image, ImageDraw, ImageFont
+import os
+
+os.makedirs('static', exist_ok=True)
+
+# Размеры
+size = 256
+
+# Создаем изображение с прозрачным фоном
+img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+draw = ImageDraw.Draw(img)
+
+# Рисуем оранжевый круг
+margin = 10
+draw.ellipse(
+    [margin, margin, size - margin, size - margin],
+    fill='#ff6b00',
+    outline='#cc5500',
+    width=6
+)
+
+# Рисуем букву S
+try:
+    # Пробуем найти жирный шрифт
+    font = None
+    font_paths = [
+        'C:/Windows/Fonts/arialbd.ttf',      # Arial Bold
+        'C:/Windows/Fonts/ariblk.ttf',       # Arial Black
+        'C:/Windows/Fonts/segoeuib.ttf',     # Segoe UI Bold
+        'C:/Windows/Fonts/impact.ttf',       # Impact
+        'C:/Windows/Fonts/calibrib.ttf',     # Calibri Bold
+        'C:/Windows/Fonts/verdana.ttf',      # Verdana
+    ]
+    
+    for path in font_paths:
+        if os.path.exists(path):
+            font = ImageFont.truetype(path, 140)
+            break
+    
+    if font is None:
+        font = ImageFont.load_default()
+    
+    # Вычисляем позицию для центрирования
+    bbox = draw.textbbox((0, 0), 'S', font=font)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+    x = (size - text_w) // 2
+    y = (size - text_h) // 2 - 10
+    
+    draw.text((x, y), 'S', fill='white', font=font)
+    
+except Exception as e:
+    print(f'Не удалось загрузить шрифт: {e}')
+    # Рисуем S линиями (запасной вариант)
+    center_x = size // 2
+    center_y = size // 2
+    s = size // 4
+    
+    points = [
+        (center_x + s, center_y - s),      # верх право
+        (center_x - s, center_y - s//2),   # верх лево
+        (center_x + s, center_y),          # центр право
+        (center_x - s, center_y + s//2),   # низ лево
+        (center_x + s, center_y + s),      # низ право
+    ]
+    
+    draw.line(points, fill='white', width=12, joint='curve')
+    # Закругленные концы
+    for x, y in [points[0], points[-1]]:
+        draw.ellipse([x-6, y-6, x+6, y+6], fill='white')
+
+# Сохраняем PNG
+img.save('static/favicon.png', 'PNG')
+print('✅ Создан: static/favicon.png')
+
+# Создаем favicon.ico (мульти-размерный)
+img_32 = img.resize((32, 32), Image.LANCZOS)
+img_16 = img.resize((16, 16), Image.LANCZOS)
+img_32.save('static/favicon.ico', format='ICO', sizes=[(16, 16), (32, 32), (48, 48)])
+print('✅ Создан: static/favicon.ico')
+
+print('\n🎉 Favicon с буквой S готов!')
